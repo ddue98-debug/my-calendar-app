@@ -375,6 +375,8 @@
     measurementId: "G-M7L7MB3BGK"
   };
   const CURRENCY = '¥';
+  // 새 버전을 올릴 때마다 이 값을 바꾸면, 열려 있는 앱이 알아서 새로 불러와요
+  const APP_VERSION = '2026-11-30.2';
 
   // ===== 저장 도우미 =====
   const MEMO_KEY = 'myCalendar.memos';
@@ -1023,6 +1025,31 @@
     save(CAL_KEY, mm[0]);
     connect(mm[0], false);
   });
+
+  // ===== 자동 업데이트 =====
+  // 앱을 열거나 다시 화면에 띄울 때 서버의 최신 버전을 확인하고, 다르면 새로 불러옴
+  let checking = false;
+  async function checkForUpdate() {
+    if (checking || location.protocol === 'file:') return;
+    checking = true;
+    try {
+      const res = await fetch(location.pathname + '?vcheck=' + Date.now(), { cache: 'no-store' });
+      const html = await res.text();
+      const mv = html.match(/APP_VERSION = '([^']+)'/);
+      if (mv && mv[1] !== APP_VERSION) {
+        // 입력 중인 내용이 있으면 덮어쓰지 않도록 다음 기회로 미룸
+        const typing = [memoInput, amountInput, noteInput, itemInput].some(i => i.value.trim());
+        if (!typing) {
+          const cal = load(CAL_KEY, '');
+          location.replace(location.pathname + '?' + (cal ? 'cal=' + cal + '&' : '') + 'v=' + encodeURIComponent(mv[1]));
+          return;
+        }
+      }
+    } catch (e) {}
+    checking = false;
+  }
+  checkForUpdate();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkForUpdate(); });
 
   const savedCal = load(CAL_KEY, null);
   if (savedCal) connect(savedCal, false);
