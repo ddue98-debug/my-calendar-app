@@ -186,6 +186,34 @@
   .sync-bar .status { flex: 1; min-width: 160px; color: var(--muted); }
   .sync-bar button { padding: 5px 10px; font-size: 0.8rem; }
 
+  /* ---------- 리스트 ---------- */
+  #goList { background: #e9f4ec; color: #2a7d4f; }
+  .list-mode .primary { background: #3fa26a; border-color: #3fa26a; }
+  .list-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .list-tabs button { flex: 1; padding: 10px; font-weight: 700; border-radius: 12px; color: var(--muted); background: #f4eee8; border: none; }
+  .list-tabs button.on { background: #fff; color: var(--text); box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+  .list-tabs .cnt { font-weight: 600; font-size: 0.8rem; color: var(--muted); margin-left: 4px; }
+  .list-hint { font-size: 0.8rem; color: var(--muted); margin: 8px 2px 0; }
+  .items { list-style: none; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .items li { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; background: #fff; border: 1px solid var(--border); border-left: 5px solid #ccc; border-radius: 12px; }
+  .items li.su { border-left-color: #e8849c; }
+  .items li.mu { border-left-color: #4f86d9; }
+  .items li.both { border-left-color: #3fa26a; }
+  .items li .chk { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 2px solid #cfc6bf; background: #fff; padding: 0; display: grid; place-items: center; }
+  .items li .chk svg { width: 14px; height: 14px; opacity: 0; }
+  .items li.done .chk { background: #3fa26a; border-color: #3fa26a; }
+  .items li.done .chk svg { opacity: 1; }
+  .items li .body { flex: 1; min-width: 0; }
+  .items li .txt { word-break: break-all; }
+  .items li.done .txt { text-decoration: line-through; color: var(--muted); }
+  .items li .meta { font-size: 0.75rem; color: var(--muted); margin-top: 2px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .items li .meta .plan { color: #2a7d4f; font-weight: 700; }
+  .items li .plan-btn { font-size: 0.75rem; padding: 4px 8px; border-radius: 8px; white-space: nowrap; }
+  .items li .plan-date { padding: 3px 6px; font-size: 0.8rem; }
+  .items li .del { border: none; background: none; color: var(--muted); font-size: 1.1rem; padding: 0 4px; }
+  .done-toggle { margin-top: 12px; border: none; background: none; color: var(--muted); font-size: 0.85rem; padding: 4px 2px; }
+  .empty-list { text-align: center; color: var(--muted); padding: 22px 0 10px; font-size: 0.9rem; }
+
   @media (max-width: 560px) {
     .chip.bar { margin: 0 -3px; padding-left: 3px; }
     .chip.bar.start { margin-left: 0; padding-left: 2px; }
@@ -216,6 +244,7 @@
   <div class="welcome-btns">
     <button id="goSchedule"><img src="elephant-face.png" alt="" />일정 보기</button>
     <button id="goMoney"><img src="bear-face.png" alt="" />가계부 보기</button>
+    <button id="goList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:30px;height:30px"><path d="M4 6.5l1.6 1.6L8.5 5M4 12.5l1.6 1.6 2.9-3.1M4 18.5l1.6 1.6 2.9-3.1M11.5 7h8.5M11.5 13h8.5M11.5 19h8.5"/></svg>리스트 보기</button>
   </div>
 </section>
 
@@ -229,10 +258,11 @@
     <div class="tabs">
       <button id="tabSchedule">일정</button>
       <button id="tabMoney">가계부</button>
+      <button id="tabList">리스트</button>
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="calCard">
     <div class="nav">
       <button class="icon-btn" id="prevBtn" aria-label="이전 달">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
@@ -301,6 +331,29 @@
     <div class="day-total" id="dayTotal"></div>
   </div>
 
+  <!-- 리스트 -->
+  <div class="card" id="listPanel" hidden>
+    <div class="list-tabs">
+      <button data-list="todo">해야 할 일<span class="cnt" id="cntTodo"></span></button>
+      <button data-list="wish">하고 싶은 것<span class="cnt" id="cntWish"></span></button>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <div class="seg who-seg" id="listWhoSeg">
+        <button data-who="su" class="su">냥수</button>
+        <button data-who="mu" class="mu">냥무</button>
+        <button data-who="both" class="both">공동</button>
+      </div>
+    </div>
+    <div class="row">
+      <input id="itemInput" type="text" />
+      <button class="primary" id="addItemBtn">추가</button>
+    </div>
+    <p class="list-hint" id="listHint"></p>
+    <ul class="items" id="itemList"></ul>
+    <button class="done-toggle" id="doneToggle" hidden></button>
+    <ul class="items" id="doneList" hidden></ul>
+  </div>
+
   <div class="sync-bar">
     <span class="status" id="syncStatus">이 기기에만 저장 중</span>
     <button id="shareBtn">함께 쓰기 시작</button>
@@ -357,6 +410,13 @@
 
   let memos = normMemos(load(MEMO_KEY, {}));
   let money = normMoney(load(MONEY_KEY, {}));
+  // 리스트: { todo: [...], wish: [...] }  항목 = { id, text, who, done, plan? }
+  const LISTS_KEY = 'myCalendar.lists';
+  function normLists(obj) {
+    const o = obj || {};
+    return { todo: Array.isArray(o.todo) ? o.todo : [], wish: Array.isArray(o.wish) ? o.wish : [] };
+  }
+  let lists = normLists(load(LISTS_KEY, {}));
 
   // ===== 날짜 =====
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -622,16 +682,122 @@
   }
 
   function render() {
-    const isMoney = mode === 'money';
+    const isMoney = mode === 'money', isList = mode === 'list';
     app.classList.toggle('money-mode', isMoney);
-    $('tabSchedule').classList.toggle('on', !isMoney);
+    app.classList.toggle('list-mode', isList);
+    $('tabSchedule').classList.toggle('on', mode === 'schedule');
     $('tabMoney').classList.toggle('on', isMoney);
+    $('tabList').classList.toggle('on', isList);
+    $('calCard').hidden = isList;
+    $('listPanel').hidden = !isList;
     $('summary').hidden = !isMoney;
-    $('schedulePanel').hidden = isMoney;
+    $('schedulePanel').hidden = mode !== 'schedule';
     $('moneyPanel').hidden = !isMoney;
+    if (isList) { renderLists(); return; }
     renderGrid();
     if (isMoney) renderMoneyPanel(); else renderSchedulePanel();
   }
+
+  // ===== 리스트 =====
+  let listKind = 'todo';
+  let showDone = false;
+  const itemInput = $('itemInput');
+  const LIST_TEXT = {
+    todo: { ph: '예: 이사 날짜 정하기, 보험 알아보기', hint: '정해야 할 것, 해야 할 것을 적어 두고 끝나면 동그라미를 눌러요.' },
+    wish: { ph: '예: 주말에 온천 가기, 새로 생긴 카페', hint: '같이 하고 싶은 걸 모아 두고, 날짜가 정해지면 달력에 바로 넣어요.' }
+  };
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+
+  function setList(kind, arr) {
+    lists[kind] = arr;
+    save(LISTS_KEY, lists);
+    render();
+    if (cloud) cloud.saveField('lists', kind, arr.length ? arr : null);
+  }
+  function updateItem(kind, id, patch) {
+    setList(kind, lists[kind].map(x => x.id === id ? { ...x, ...patch } : x));
+  }
+
+  function itemRow(kind, it) {
+    const li = el('li', (it.who || '') + (it.done ? ' done' : ''));
+    const chk = el('button', 'chk');
+    chk.innerHTML = CHECK_SVG;
+    chk.setAttribute('aria-label', it.done ? '완료 취소' : '완료');
+    chk.addEventListener('click', () => updateItem(kind, it.id, { done: !it.done }));
+    li.appendChild(chk);
+
+    const body = el('div', 'body');
+    body.appendChild(el('div', 'txt', it.text));
+    const meta = el('div', 'meta');
+    if (WHO_NAME[it.who]) meta.appendChild(el('span', '', WHO_NAME[it.who]));
+    if (it.plan) meta.appendChild(el('span', 'plan', '📅 ' + dateLabel(it.plan)));
+    body.appendChild(meta);
+    li.appendChild(body);
+
+    if (kind === 'wish' && !it.done) {
+      const btn = el('button', 'plan-btn', it.plan ? '날짜 변경' : '날짜 정하기');
+      btn.addEventListener('click', () => {
+        const input = el('input', 'plan-date');
+        input.type = 'date';
+        input.value = it.plan || todayKey;
+        btn.replaceWith(input);
+        input.focus();
+        try { input.showPicker && input.showPicker(); } catch (e) {}
+        input.addEventListener('change', () => {
+          if (!input.value) return;
+          planWish(it, input.value);
+        });
+      });
+      li.appendChild(btn);
+    }
+    li.appendChild(delBtn(() => {
+      if (!confirm(`"${it.text}"을(를) 지울까요?`)) return;
+      setList(kind, lists[kind].filter(x => x.id !== it.id));
+    }));
+    return li;
+  }
+
+  // 하고 싶은 것 → 날짜를 정하면 달력에도 일정으로 추가
+  function planWish(it, date) {
+    if (it.plan && it.planId) {
+      setMemos(it.plan, (memos[it.plan] || []).filter(x => x.id !== it.planId));
+    }
+    const ev = { id: newId(), text: it.text, who: it.who || 'both' };
+    setMemos(date, [...(memos[date] || []), ev]);
+    updateItem('wish', it.id, { plan: date, planId: ev.id });
+  }
+
+  function renderLists() {
+    document.querySelectorAll('.list-tabs button').forEach(b => b.classList.toggle('on', b.dataset.list === listKind));
+    $('cntTodo').textContent = lists.todo.filter(x => !x.done).length || '';
+    $('cntWish').textContent = lists.wish.filter(x => !x.done).length || '';
+    itemInput.placeholder = LIST_TEXT[listKind].ph;
+    $('listHint').textContent = LIST_TEXT[listKind].hint;
+
+    const arr = lists[listKind];
+    const open = arr.filter(x => !x.done), done = arr.filter(x => x.done);
+    const ul = $('itemList'); ul.innerHTML = '';
+    if (!open.length) ul.appendChild(el('li', 'empty-list', done.length ? '다 했어요! 🎉' : '아직 아무것도 없어요')).style.cssText = 'border:none;background:none;display:block';
+    open.forEach(it => ul.appendChild(itemRow(listKind, it)));
+
+    const dl = $('doneList'); dl.innerHTML = '';
+    $('doneToggle').hidden = !done.length;
+    $('doneToggle').textContent = (showDone ? '▾ ' : '▸ ') + `완료한 것 ${done.length}개`;
+    dl.hidden = !showDone || !done.length;
+    done.slice().reverse().forEach(it => dl.appendChild(itemRow(listKind, it)));
+  }
+
+  function addItem() {
+    const val = itemInput.value.trim();
+    if (!val) return;
+    setList(listKind, [...lists[listKind], { id: newId(), text: val, who, done: false }]);
+    itemInput.value = '';
+    itemInput.focus();
+  }
+  $('addItemBtn').addEventListener('click', addItem);
+  itemInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addItem(); });
+  document.querySelectorAll('.list-tabs button').forEach(b => b.addEventListener('click', () => { listKind = b.dataset.list; render(); }));
+  $('doneToggle').addEventListener('click', () => { showDone = !showDone; render(); });
 
   // ===== 데이터 변경 =====
   function setMemos(key, list) {
@@ -662,9 +828,9 @@
   rangeChk.addEventListener('change', () => { $('rangeFields').hidden = !rangeChk.checked; });
   function setWho(w) {
     who = w; save(WHO_KEY, w);
-    document.querySelectorAll('#whoSeg button').forEach(b => b.classList.toggle('on', b.dataset.who === w));
+    document.querySelectorAll('#whoSeg button, #listWhoSeg button').forEach(b => b.classList.toggle('on', b.dataset.who === w));
   }
-  document.querySelectorAll('#whoSeg button').forEach(b => b.addEventListener('click', () => setWho(b.dataset.who)));
+  document.querySelectorAll('#whoSeg button, #listWhoSeg button').forEach(b => b.addEventListener('click', () => setWho(b.dataset.who)));
   setWho(who);
   $('addMemoBtn').addEventListener('click', addMemo);
   memoInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addMemo(); });
@@ -743,6 +909,8 @@
   }
   $('goSchedule').addEventListener('click', () => openApp('schedule'));
   $('goMoney').addEventListener('click', () => openApp('money'));
+  $('goList').addEventListener('click', () => openApp('list'));
+  $('tabList').addEventListener('click', () => { mode = 'list'; render(); });
   $('tabSchedule').addEventListener('click', () => { mode = 'schedule'; render(); });
   $('tabMoney').addEventListener('click', () => { mode = 'money'; render(); });
   $('homeBtn').addEventListener('click', () => { app.hidden = true; welcome.hidden = false; });
@@ -785,8 +953,8 @@
       const db = fs.getFirestore(fbApp);
       const ref = fs.doc(db, 'calendars', calId);
 
-      if (uploadLocal && (Object.keys(memos).length || Object.keys(money).length)) {
-        await fs.setDoc(ref, { memos, money }, { merge: true });
+      if (uploadLocal && (Object.keys(memos).length || Object.keys(money).length || lists.todo.length || lists.wish.length)) {
+        await fs.setDoc(ref, { memos, money, lists }, { merge: true });
       }
 
       cloud = {
@@ -803,13 +971,15 @@
         const data = snap.exists() ? snap.data() : {};
         memos = normMemos(data.memos);
         money = normMoney(data.money);
+        lists = normLists(data.lists);
         save(MEMO_KEY, memos);
         save(MONEY_KEY, money);
+        save(LISTS_KEY, lists);
         if (!app.hidden) {
           // 입력 중인 내용은 지우지 않음
-          const keep = [memoInput.value, amountInput.value, noteInput.value];
+          const keep = [memoInput.value, amountInput.value, noteInput.value, itemInput.value];
           render();
-          [memoInput.value, amountInput.value, noteInput.value] = keep;
+          [memoInput.value, amountInput.value, noteInput.value, itemInput.value] = keep;
         }
         setStatus('함께 쓰는 중 · 실시간 동기화됨');
       }, err => setStatus('연결 오류: ' + err.message));
