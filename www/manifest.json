@@ -1,10 +1,10 @@
 {
-  "name": "나만의 캘린더 & 가계부",
-  "short_name": "내 캘린더",
+  "name": "토끼굴 캘린더",
+  "short_name": "토끼굴",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f7f6f2",
-  "theme_color": "#2563eb",
+  "background_color": "#fbf6f0",
+  "theme_color": "#f3a6b8",
   "icons": [
     {
       "src": "icon-192.png",

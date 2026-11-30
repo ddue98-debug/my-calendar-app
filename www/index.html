@@ -2,163 +2,279 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>나만의 캘린더</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>토끼굴 캘린더</title>
 <link rel="manifest" href="manifest.json" />
-<meta name="theme-color" content="#2563eb" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard-dynamic-subset.css" />
+<meta name="theme-color" content="#f3a6b8" />
 <link rel="icon" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
 <style>
   :root {
-    --bg: #f7f6f2;
+    --bg: #fbf6f0;
     --card: #ffffff;
-    --text: #1f2328;
-    --muted: #6e7781;
-    --accent: #2563eb;
-    --accent-soft: #eff6ff;
-    --border: #e5e7eb;
-    --sun: #dc2626;
-    --sat: #2563eb;
+    --text: #3b3330;
+    --muted: #9a8f88;
+    --accent: #e8849c;
+    --accent-soft: #fdeef2;
+    --bear: #a9744f;
+    --bear-soft: #f6ece3;
+    --border: #eee4dc;
+    --sun: #e0475c;
+    --sat: #3d7be0;
+    --income: #2f9e6b;
+    --expense: #e0475c;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 20px;
-    line-height: 1.45;
+    line-height: 1.4;
+    -webkit-tap-highlight-color: transparent;
   }
-  .wrap {
-    max-width: 860px;
-    margin: 0 auto;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 20px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
-  }
-  .top {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .month-title { font-size: 1.35rem; font-weight: 700; }
-  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  button, select, input {
+  button, input {
     font: inherit;
-    border: 1px solid var(--border);
-    background: #fff;
     color: var(--text);
-    border-radius: 8px;
-    padding: 7px 12px;
-    cursor: pointer;
-  }
-  button:hover { background: #f3f4f6; }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  button.primary:hover { opacity: 0.92; }
-  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .dow { text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--muted); padding: 6px 0; }
-  .dow.sun { color: var(--sun); }
-  .dow.sat { color: var(--sat); }
-  .day {
-    min-height: 86px;
-    min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px;
     background: #fff;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  button { cursor: pointer; }
+  input { cursor: text; min-width: 0; }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  [hidden] { display: none !important; }
+
+  /* ---------- 시작 화면 ---------- */
+  #welcome {
+    min-height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    text-align: center;
+    gap: 22px;
   }
-  .day:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .day.muted { background: #fafafa; color: #b1b8c0; }
+  .welcome-chars { display: flex; gap: 4px; align-items: flex-end; }
+  .welcome-chars .c-bear { height: 170px; }
+  .welcome-chars .c-ele { height: 128px; }
+  #welcome h1 { font-size: 1.45rem; line-height: 1.5; }
+  #welcome h1 span { color: var(--accent); }
+  .welcome-btns { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 320px; }
+  .welcome-btns button {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    padding: 16px; font-size: 1.1rem; font-weight: 700; border-radius: 16px; border: none;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+  }
+  .welcome-btns img { height: 36px; }
+  #goSchedule { background: var(--accent-soft); color: #c4566f; }
+  #goMoney { background: var(--bear-soft); color: #8a5a39; }
+
+  /* ---------- 메인 ---------- */
+  #app { max-width: 900px; margin: 0 auto; padding: 12px 12px 28px; }
+  .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 1.15rem; cursor: pointer; border: none; background: none; padding: 0; }
+  .brand img { height: 30px; }
+  .tabs { display: flex; background: #f1e9e2; border-radius: 12px; padding: 3px; }
+  .tabs button { border: none; background: transparent; padding: 6px 14px; border-radius: 9px; font-weight: 600; color: var(--muted); }
+  .tabs button.on { background: #fff; color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: 0 4px 18px rgba(0,0,0,0.03); }
+
+  .nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .nav-mid { display: flex; align-items: center; gap: 6px; }
+  .month-title { font-size: 1.3rem; font-weight: 800; min-width: 120px; text-align: center; }
+  .icon-btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .today-btn { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; padding: 6px 10px; border-radius: 20px; }
+  .today-btn svg { width: 16px; height: 16px; }
+
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .sum-box { background: var(--bear-soft); border-radius: 12px; padding: 8px 10px; }
+  .sum-box .label { font-size: 0.72rem; color: var(--muted); }
+  .sum-box .val { font-weight: 800; font-size: 0.98rem; word-break: break-all; }
+  .income { color: var(--income); }
+  .expense { color: var(--expense); }
+
+  .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .dow { text-align: center; font-size: 0.75rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+  .dow.sun { color: var(--sun); }
+  .dow.sat { color: var(--sat); }
+  #calArea { touch-action: pan-y; overflow: hidden; }
+  #daysGrid { transition: transform 0.18s ease, opacity 0.18s ease; }
+  #daysGrid.slide-left { transform: translateX(-30px); opacity: 0; }
+  #daysGrid.slide-right { transform: translateX(30px); opacity: 0; }
+  .day {
+    min-height: 104px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 5px;
+    background: #fff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow: hidden;
+  }
+  .day.muted { background: #faf7f4; opacity: 0.55; }
   .day.today { border: 2px solid var(--accent); }
   .day.selected { background: var(--accent-soft); border-color: var(--accent); }
-  .num { font-size: 0.85rem; font-weight: 600; }
-  .day.sun .num { color: var(--sun); }
-  .day.sat .num { color: var(--sat); }
-  .memo-dot {
-    font-size: 0.75rem;
-    background: var(--accent-soft);
-    color: var(--accent);
-    padding: 3px 6px;
-    border-radius: 6px;
+  .money-mode .day.selected { background: var(--bear-soft); border-color: var(--bear); }
+  .num { font-size: 0.82rem; font-weight: 700; }
+  .day.sun .num, .day.holiday .num { color: var(--sun); }
+  .day.sat:not(.holiday) .num { color: var(--sat); }
+  .hol { font-size: 0.62rem; color: var(--sun); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip {
+    font-size: 0.68rem;
+    line-height: 1.3;
+    padding: 1px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
-  .memo-box {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--border);
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .memo-box input { flex: 1; min-width: 200px; cursor: text; }
-  .theme-label { font-size: 0.85rem; color: var(--muted); }
-  .sync-bar {
-    margin-top: 14px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: var(--accent-soft);
-    font-size: 0.85rem;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-    align-items: center;
-  }
-  .sync-bar .status { flex: 1; min-width: 180px; }
-  .sync-bar button { padding: 5px 10px; font-size: 0.85rem; }
-  @media (max-width: 520px) {
-    body { padding: 8px; }
-    .wrap { padding: 12px; }
-    .grid { gap: 3px; }
-    .day { min-height: 60px; padding: 4px; }
-    .memo-dot { font-size: 0.65rem; padding: 2px 3px; }
+  .chip.memo { background: var(--accent-soft); color: #b8546b; }
+  .chip.inc { color: var(--income); font-weight: 700; padding: 0 2px; }
+  .chip.exp { color: var(--expense); font-weight: 700; padding: 0 2px; }
+  .chip.more { color: var(--muted); padding: 0 2px; }
+
+  .panel { margin-top: 12px; }
+  .panel-title { font-weight: 800; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .panel-title .hol-tag { font-size: 0.75rem; color: var(--sun); font-weight: 600; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .row input { flex: 1; }
+  .primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  .money-mode .primary { background: var(--bear); border-color: var(--bear); }
+  .seg { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; padding: 8px 14px; font-weight: 700; color: var(--muted); }
+  .seg button.on.exp { background: var(--expense); color: #fff; }
+  .seg button.on.inc { background: var(--income); color: #fff; }
+  .list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #fcfaf8; border: 1px solid var(--border); border-radius: 10px; }
+  .list li .txt { flex: 1; word-break: break-all; }
+  .list li .amt { font-weight: 800; white-space: nowrap; }
+  .list li .del { border: none; background: none; color: var(--muted); font-size: 1.1rem; padding: 0 4px; }
+  .empty { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
+  .day-total { margin-top: 8px; font-size: 0.85rem; color: var(--muted); text-align: right; }
+
+  .sync-bar { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f4eee8; font-size: 0.8rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .sync-bar .status { flex: 1; min-width: 160px; color: var(--muted); }
+  .sync-bar button { padding: 5px 10px; font-size: 0.8rem; }
+
+  @media (max-width: 560px) {
+    #app { padding: 8px 6px 24px; }
+    .card { padding: 8px; border-radius: 14px; }
+    .grid { gap: 2px; }
+    .day { min-height: 78px; padding: 3px 2px; border-radius: 7px; }
+    .num { font-size: 0.75rem; padding-left: 2px; }
+    .chip { font-size: 0.58rem; padding: 0 2px; }
+    .hol { font-size: 0.52rem; padding-left: 2px; }
+    .summary { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .tabs button { padding: 6px 10px; font-size: 0.9rem; }
+    .brand span { font-size: 1rem; }
+    .month-title { font-size: 1.15rem; min-width: 100px; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div class="month-title" id="monthTitle"></div>
-    <div class="controls">
-      <span class="theme-label">테마:</span>
-      <select id="themeSelect" aria-label="테마 선택">
-        <option value="clean">클린 블루</option>
-        <option value="warm">웜 테라코타</option>
-        <option value="forest">포레스트 그린</option>
-      </select>
-      <button id="prevBtn">이전 달</button>
-      <button id="todayBtn">오늘</button>
-      <button id="nextBtn">다음 달</button>
+
+<!-- 시작 화면 -->
+<section id="welcome">
+  <div class="welcome-chars">
+    <img src="bear.png" alt="곰돌이" class="c-bear" />
+    <img src="elephant.png" alt="코끼리" class="c-ele" />
+  </div>
+  <h1><span>토끼굴 캘린더</span>에<br>오신 걸 환영합니다</h1>
+  <div class="welcome-btns">
+    <button id="goSchedule"><img src="elephant-face.png" alt="" />일정 보기</button>
+    <button id="goMoney"><img src="bear-face.png" alt="" />가계부 보기</button>
+  </div>
+</section>
+
+<!-- 메인 화면 -->
+<main id="app" hidden>
+  <div class="header">
+    <button class="brand" id="homeBtn" aria-label="처음 화면으로">
+      <img src="bear-face.png" alt="" /><img src="elephant-face.png" alt="" />
+      <span>토끼굴 캘린더</span>
+    </button>
+    <div class="tabs">
+      <button id="tabSchedule">일정</button>
+      <button id="tabMoney">가계부</button>
     </div>
   </div>
-  <div class="grid" id="dowRow"></div>
-  <div class="grid" id="daysGrid"></div>
-  <div class="memo-box">
-    <strong id="selectedDateLabel"></strong>
-    <input id="memoInput" type="text" placeholder="이 날짜에 남길 일정이나 메모를 입력하세요..." />
-    <button class="primary" id="saveMemoBtn">저장</button>
+
+  <div class="card">
+    <div class="nav">
+      <button class="icon-btn" id="prevBtn" aria-label="이전 달">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="nav-mid">
+        <div class="month-title" id="monthTitle"></div>
+        <button class="today-btn" id="todayBtn" aria-label="오늘로 이동">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.8" fill="currentColor"/></svg>
+          오늘
+        </button>
+      </div>
+      <button class="icon-btn" id="nextBtn" aria-label="다음 달">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+
+    <div class="summary" id="summary" hidden>
+      <div class="sum-box"><div class="label">이번 달 수입</div><div class="val income" id="sumInc"></div></div>
+      <div class="sum-box"><div class="label">이번 달 지출</div><div class="val expense" id="sumExp"></div></div>
+      <div class="sum-box"><div class="label">이번 달 합계</div><div class="val" id="sumNet"></div></div>
+      <div class="sum-box"><div class="label">지난 달 지출</div><div class="val expense" id="sumPrevExp"></div></div>
+    </div>
+
+    <div id="calArea">
+      <div class="grid" id="dowRow"></div>
+      <div class="grid" id="daysGrid"></div>
+    </div>
   </div>
+
+  <!-- 일정 입력 -->
+  <div class="card panel" id="schedulePanel">
+    <div class="panel-title"><span id="schedDate"></span><span class="hol-tag" id="schedHol"></span></div>
+    <div class="row">
+      <input id="memoInput" type="text" placeholder="일정이나 메모를 입력하세요" />
+      <button class="primary" id="addMemoBtn">추가</button>
+    </div>
+    <ul class="list" id="memoList"></ul>
+  </div>
+
+  <!-- 가계부 입력 -->
+  <div class="card panel" id="moneyPanel" hidden>
+    <div class="panel-title"><span id="moneyDate"></span><span class="hol-tag" id="moneyHol"></span></div>
+    <div class="row">
+      <div class="seg">
+        <button id="typeExp" class="exp on">지출</button>
+        <button id="typeInc" class="inc">수입</button>
+      </div>
+      <input id="amountInput" type="number" inputmode="numeric" min="0" placeholder="금액" style="max-width:130px" />
+    </div>
+    <div class="row" style="margin-top:6px">
+      <input id="noteInput" type="text" placeholder="내용 (예: 마트, 월급)" />
+      <button class="primary" id="addMoneyBtn">추가</button>
+    </div>
+    <ul class="list" id="moneyList"></ul>
+    <div class="day-total" id="dayTotal"></div>
+  </div>
+
   <div class="sync-bar">
     <span class="status" id="syncStatus">이 기기에만 저장 중</span>
     <button id="shareBtn">함께 쓰기 시작</button>
     <button id="copyLinkBtn" hidden>공유 링크 복사</button>
     <button id="leaveBtn" hidden>공유 끊기</button>
   </div>
-</div>
+</main>
 
 <script type="module">
-  // ===== Firebase 설정: Firebase 콘솔에서 받은 값을 여기에 붙여 넣으세요 =====
+  // ===== Firebase 설정 =====
   const firebaseConfig = {
     apiKey: "AIzaSyCUpzxbmClfyuEnRdF0cDvjuZ2O6BWUhxo",
     authDomain: "my-calendar-3e9d8.firebaseapp.com",
@@ -168,27 +284,12 @@
     appId: "1:810926638720:web:97b3ec4c458b87e2b90865",
     measurementId: "G-M7L7MB3BGK"
   };
-  /* 예시:
-  const firebaseConfig = {
-    apiKey: "...",
-    authDomain: "....firebaseapp.com",
-    projectId: "...",
-    storageBucket: "...",
-    messagingSenderId: "...",
-    appId: "..."
-  };
-  */
-  // ======================================================================
+  const CURRENCY = '¥';
 
-  const themes = {
-    clean: { accent: '#2563eb', soft: '#eff6ff', bg: '#f7f6f2' },
-    warm: { accent: '#c2410c', soft: '#fff7ed', bg: '#faf6f3' },
-    forest: { accent: '#15803d', soft: '#f0fdf4', bg: '#f4f7f5' }
-  };
-
-  // 브라우저에 저장 (새로고침해도 유지)
-  const STORE_KEY = 'myCalendar.memos';
-  const THEME_KEY = 'myCalendar.theme';
+  // ===== 저장 도우미 =====
+  const MEMO_KEY = 'myCalendar.memos';
+  const MONEY_KEY = 'myCalendar.money';
+  const CAL_KEY = 'myCalendar.sharedId';
   function load(key, fallback) {
     try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
     catch (e) { return fallback; }
@@ -196,78 +297,173 @@
   function save(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
+  // 예전 형식(날짜당 메모 1개 문자열)을 목록 형식으로 변환
+  function normMemos(obj) {
+    const out = {};
+    for (const [k, v] of Object.entries(obj || {})) {
+      const arr = Array.isArray(v) ? v : (v ? [String(v)] : []);
+      if (arr.length) out[k] = arr;
+    }
+    return out;
+  }
+  function normMoney(obj) {
+    const out = {};
+    for (const [k, v] of Object.entries(obj || {})) {
+      if (Array.isArray(v) && v.length) out[k] = v;
+    }
+    return out;
+  }
 
+  let memos = normMemos(load(MEMO_KEY, {}));
+  let money = normMoney(load(MONEY_KEY, {}));
+
+  // ===== 날짜 =====
   function pad(n) { return String(n).padStart(2, '0'); }
   function makeKey(y, m0, d) { return `${y}-${pad(m0 + 1)}-${pad(d)}`; }
-
   const now = new Date();
   const todayKey = makeKey(now.getFullYear(), now.getMonth(), now.getDate());
-
   let viewYear = now.getFullYear();
-  let viewMonth = now.getMonth(); // 0-indexed
+  let viewMonth = now.getMonth();
   let selectedKey = todayKey;
-  const memos = load(STORE_KEY, {});
+  let mode = 'schedule';
+  let moneyType = 'exp';
 
-  const dows = ['일', '월', '화', '수', '목', '금', '토'];
-  const dowRow = document.getElementById('dowRow');
-  const daysGrid = document.getElementById('daysGrid');
-  const monthTitle = document.getElementById('monthTitle');
-  const selectedDateLabel = document.getElementById('selectedDateLabel');
-  const memoInput = document.getElementById('memoInput');
-  const themeSelect = document.getElementById('themeSelect');
+  // ===== 일본 공휴일 계산 =====
+  const holidayCache = {};
+  function nthMonday(y, m0, n) {
+    const first = new Date(y, m0, 1).getDay();
+    return 1 + ((8 - first) % 7) + (n - 1) * 7;
+  }
+  function jpHolidays(y) {
+    if (holidayCache[y]) return holidayCache[y];
+    const h = {};
+    const add = (m, d, name) => { h[makeKey(y, m - 1, d)] = name; };
+    add(1, 1, '元日');
+    add(1, nthMonday(y, 0, 2), '成人の日');
+    add(2, 11, '建国記念の日');
+    if (y >= 2020) add(2, 23, '天皇誕生日');
+    add(3, Math.floor(20.8431 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)), '春分の日');
+    add(4, 29, '昭和の日');
+    add(5, 3, '憲法記念日');
+    add(5, 4, 'みどりの日');
+    add(5, 5, 'こどもの日');
+    if (y === 2020) add(7, 23, '海の日'); else if (y === 2021) add(7, 22, '海の日'); else add(7, nthMonday(y, 6, 3), '海の日');
+    if (y === 2020) add(8, 10, '山の日'); else if (y === 2021) add(8, 8, '山の日'); else add(8, 11, '山の日');
+    add(9, nthMonday(y, 8, 3), '敬老の日');
+    add(9, Math.floor(23.2488 + 0.242194 * (y - 1980) - Math.floor((y - 1980) / 4)), '秋分の日');
+    if (y === 2020) add(7, 24, 'スポーツの日'); else if (y === 2021) add(7, 23, 'スポーツの日'); else add(10, nthMonday(y, 9, 2), 'スポーツの日');
+    add(11, 3, '文化の日');
+    add(11, 23, '勤労感謝の日');
 
-  dows.forEach((d, idx) => {
+    const base = Object.keys(h).sort();
+    // 국민의 휴일: 공휴일 사이에 낀 평일
+    for (const k of base) {
+      const d = new Date(k + 'T00:00:00');
+      const mid = new Date(d); mid.setDate(d.getDate() + 1);
+      const next = new Date(d); next.setDate(d.getDate() + 2);
+      const mk = makeKey(mid.getFullYear(), mid.getMonth(), mid.getDate());
+      const nk = makeKey(next.getFullYear(), next.getMonth(), next.getDate());
+      if (h[nk] && !h[mk] && mid.getDay() !== 0) h[mk] = '国民の休日';
+    }
+    // 대체 휴일: 일요일 공휴일 → 다음 평일
+    for (const k of Object.keys(h).sort()) {
+      const d = new Date(k + 'T00:00:00');
+      if (d.getDay() !== 0) continue;
+      const s = new Date(d);
+      do { s.setDate(s.getDate() + 1); } while (h[makeKey(s.getFullYear(), s.getMonth(), s.getDate())]);
+      h[makeKey(s.getFullYear(), s.getMonth(), s.getDate())] = '振替休日';
+    }
+    return (holidayCache[y] = h);
+  }
+  function holidayOf(key) { return jpHolidays(+key.slice(0, 4))[key] || ''; }
+
+  // ===== 금액 =====
+  const fmt = n => CURRENCY + Math.round(n).toLocaleString('ja-JP');
+  const fmtShort = n => {
+    if (n >= 100000000) return (n / 100000000).toFixed(1).replace(/\.0$/, '') + '億';
+    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+    return n.toLocaleString('ja-JP');
+  };
+  function dayTotals(key) {
+    let inc = 0, exp = 0;
+    for (const e of money[key] || []) {
+      if (e.type === 'inc') inc += +e.amount || 0; else exp += +e.amount || 0;
+    }
+    return { inc, exp };
+  }
+  function monthTotals(y, m0) {
+    const prefix = `${y}-${pad(m0 + 1)}-`;
+    let inc = 0, exp = 0;
+    for (const k of Object.keys(money)) {
+      if (!k.startsWith(prefix)) continue;
+      const t = dayTotals(k); inc += t.inc; exp += t.exp;
+    }
+    return { inc, exp };
+  }
+
+  // ===== 화면 요소 =====
+  const $ = id => document.getElementById(id);
+  const welcome = $('welcome'), app = $('app');
+  const daysGrid = $('daysGrid');
+  const memoInput = $('memoInput');
+  const amountInput = $('amountInput'), noteInput = $('noteInput');
+
+  ['일', '월', '화', '수', '목', '금', '토'].forEach((d, i) => {
     const el = document.createElement('div');
-    el.className = 'dow' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+    el.className = 'dow' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '');
     el.textContent = d;
-    dowRow.appendChild(el);
+    $('dowRow').appendChild(el);
   });
 
-  function render() {
-    monthTitle.textContent = `${viewYear}년 ${viewMonth + 1}월`;
-    daysGrid.innerHTML = '';
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
 
+  function renderGrid() {
+    $('monthTitle').textContent = `${viewYear}년 ${viewMonth + 1}월`;
+    daysGrid.innerHTML = '';
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
     const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+    const maxChips = window.innerWidth <= 560 ? 3 : 4;
 
     for (let i = 0; i < totalCells; i++) {
-      const cell = document.createElement('div');
       let y = viewYear, m0 = viewMonth, dayNum, isMuted = false;
-
       if (i < firstDay) {
         dayNum = prevMonthDays - firstDay + i + 1;
-        m0 = viewMonth - 1;
-        if (m0 < 0) { m0 = 11; y--; }
+        m0--; if (m0 < 0) { m0 = 11; y--; }
         isMuted = true;
       } else if (i >= firstDay + daysInMonth) {
         dayNum = i - (firstDay + daysInMonth) + 1;
-        m0 = viewMonth + 1;
-        if (m0 > 11) { m0 = 0; y++; }
+        m0++; if (m0 > 11) { m0 = 0; y++; }
         isMuted = true;
       } else {
         dayNum = i - firstDay + 1;
       }
-
       const key = makeKey(y, m0, dayNum);
       const col = i % 7;
-      cell.className = 'day' +
+      const hol = holidayOf(key);
+      const cell = el('div', 'day' +
         (isMuted ? ' muted' : '') +
         (col === 0 ? ' sun' : col === 6 ? ' sat' : '') +
+        (hol ? ' holiday' : '') +
         (key === todayKey ? ' today' : '') +
-        (key === selectedKey ? ' selected' : '');
+        (key === selectedKey ? ' selected' : ''));
+      cell.appendChild(el('div', 'num', dayNum));
+      if (hol) cell.appendChild(el('div', 'hol', hol));
 
-      const numEl = document.createElement('div');
-      numEl.className = 'num';
-      numEl.textContent = dayNum;
-      cell.appendChild(numEl);
-
-      if (memos[key]) {
-        const memoEl = document.createElement('div');
-        memoEl.className = 'memo-dot';
-        memoEl.textContent = memos[key];
-        cell.appendChild(memoEl);
+      if (mode === 'schedule') {
+        const list = memos[key] || [];
+        list.slice(0, maxChips).forEach(t => cell.appendChild(el('div', 'chip memo', t)));
+        if (list.length > maxChips) cell.appendChild(el('div', 'chip more', `+${list.length - maxChips}`));
+      } else {
+        const t = dayTotals(key);
+        if (t.inc) cell.appendChild(el('div', 'chip inc', '+' + fmtShort(t.inc)));
+        if (t.exp) cell.appendChild(el('div', 'chip exp', '-' + fmtShort(t.exp)));
       }
 
       cell.addEventListener('click', () => {
@@ -275,71 +471,192 @@
         if (isMuted) { viewYear = y; viewMonth = m0; }
         render();
       });
-
       daysGrid.appendChild(cell);
     }
-    syncMemoBox();
   }
 
-  function syncMemoBox() {
-    selectedDateLabel.textContent = `${selectedKey} 메모:`;
-    memoInput.value = memos[selectedKey] || '';
+  function dateLabel(key) {
+    const d = new Date(key + 'T00:00:00');
+    return `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})`;
   }
 
-  function applyTheme(name) {
-    const t = themes[name] || themes.clean;
-    document.documentElement.style.setProperty('--accent', t.accent);
-    document.documentElement.style.setProperty('--accent-soft', t.soft);
-    document.documentElement.style.setProperty('--bg', t.bg);
-    themeSelect.value = themes[name] ? name : 'clean';
+  function delBtn(onClick) {
+    const b = el('button', 'del', '×');
+    b.setAttribute('aria-label', '삭제');
+    b.addEventListener('click', onClick);
+    return b;
   }
 
-  document.getElementById('prevBtn').addEventListener('click', () => {
-    viewMonth--;
-    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
-    render();
-  });
+  function renderSchedulePanel() {
+    $('schedDate').textContent = dateLabel(selectedKey) + ' 일정';
+    $('schedHol').textContent = holidayOf(selectedKey);
+    const ul = $('memoList'); ul.innerHTML = '';
+    const list = memos[selectedKey] || [];
+    if (!list.length) { ul.appendChild(el('li', 'empty', '아직 일정이 없어요')).style.cssText = 'background:none;border:none;padding:0'; }
+    list.forEach((t, idx) => {
+      const li = el('li');
+      li.appendChild(el('span', 'txt', t));
+      li.appendChild(delBtn(() => {
+        list.splice(idx, 1);
+        setMemos(selectedKey, list);
+      }));
+      ul.appendChild(li);
+    });
+  }
 
-  document.getElementById('nextBtn').addEventListener('click', () => {
-    viewMonth++;
-    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
-    render();
-  });
+  function renderMoneyPanel() {
+    $('moneyDate').textContent = dateLabel(selectedKey) + ' 가계부';
+    $('moneyHol').textContent = holidayOf(selectedKey);
+    const ul = $('moneyList'); ul.innerHTML = '';
+    const list = money[selectedKey] || [];
+    if (!list.length) { ul.appendChild(el('li', 'empty', '아직 기록이 없어요')).style.cssText = 'background:none;border:none;padding:0'; }
+    list.forEach((e, idx) => {
+      const li = el('li');
+      li.appendChild(el('span', 'txt', e.note || (e.type === 'inc' ? '수입' : '지출')));
+      li.appendChild(el('span', 'amt ' + (e.type === 'inc' ? 'income' : 'expense'), (e.type === 'inc' ? '+' : '-') + fmt(e.amount)));
+      li.appendChild(delBtn(() => {
+        list.splice(idx, 1);
+        setMoney(selectedKey, list);
+      }));
+      ul.appendChild(li);
+    });
+    const t = dayTotals(selectedKey);
+    $('dayTotal').textContent = list.length ? `이날 수입 ${fmt(t.inc)} · 지출 ${fmt(t.exp)}` : '';
 
-  document.getElementById('todayBtn').addEventListener('click', () => {
-    viewYear = now.getFullYear();
-    viewMonth = now.getMonth();
-    selectedKey = todayKey;
-    render();
-  });
+    const cur = monthTotals(viewYear, viewMonth);
+    const pm = viewMonth === 0 ? 11 : viewMonth - 1;
+    const py = viewMonth === 0 ? viewYear - 1 : viewYear;
+    const prev = monthTotals(py, pm);
+    const net = cur.inc - cur.exp;
+    $('sumInc').textContent = fmt(cur.inc);
+    $('sumExp').textContent = fmt(cur.exp);
+    $('sumNet').textContent = (net < 0 ? '-' : '') + fmt(Math.abs(net));
+    $('sumNet').className = 'val ' + (net < 0 ? 'expense' : net > 0 ? 'income' : '');
+    $('sumPrevExp').textContent = fmt(prev.exp);
+  }
 
-  function saveMemo() {
+  function render() {
+    const isMoney = mode === 'money';
+    app.classList.toggle('money-mode', isMoney);
+    $('tabSchedule').classList.toggle('on', !isMoney);
+    $('tabMoney').classList.toggle('on', isMoney);
+    $('summary').hidden = !isMoney;
+    $('schedulePanel').hidden = isMoney;
+    $('moneyPanel').hidden = !isMoney;
+    renderGrid();
+    if (isMoney) renderMoneyPanel(); else renderSchedulePanel();
+  }
+
+  // ===== 데이터 변경 =====
+  function setMemos(key, list) {
+    if (list.length) memos[key] = list; else delete memos[key];
+    save(MEMO_KEY, memos);
+    render();
+    if (cloud) cloud.saveField('memos', key, list.length ? list : null);
+  }
+  function setMoney(key, list) {
+    if (list.length) money[key] = list; else delete money[key];
+    save(MONEY_KEY, money);
+    render();
+    if (cloud) cloud.saveField('money', key, list.length ? list : null);
+  }
+
+  function addMemo() {
     const val = memoInput.value.trim();
-    if (val) memos[selectedKey] = val;
-    else delete memos[selectedKey];
-    save(STORE_KEY, memos);
-    render();
-    if (cloud) cloud.saveOne(selectedKey, val);
+    if (!val) return;
+    setMemos(selectedKey, [...(memos[selectedKey] || []), val]);
+    memoInput.value = '';
+    memoInput.focus();
   }
-  document.getElementById('saveMemoBtn').addEventListener('click', saveMemo);
-  memoInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.isComposing) saveMemo();
+  $('addMemoBtn').addEventListener('click', addMemo);
+  memoInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addMemo(); });
+
+  function setType(t) {
+    moneyType = t;
+    $('typeExp').classList.toggle('on', t === 'exp');
+    $('typeInc').classList.toggle('on', t === 'inc');
+  }
+  $('typeExp').addEventListener('click', () => setType('exp'));
+  $('typeInc').addEventListener('click', () => setType('inc'));
+
+  function addMoney() {
+    const amount = Math.round(Number(amountInput.value));
+    if (!amount || amount <= 0) { amountInput.focus(); return; }
+    const entry = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      type: moneyType,
+      amount,
+      note: noteInput.value.trim()
+    };
+    setMoney(selectedKey, [...(money[selectedKey] || []), entry]);
+    amountInput.value = '';
+    noteInput.value = '';
+    amountInput.focus();
+  }
+  $('addMoneyBtn').addEventListener('click', addMoney);
+  [amountInput, noteInput].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addMoney(); }));
+
+  // ===== 달 이동 (버튼 + 스와이프) =====
+  function changeMonth(delta) {
+    viewMonth += delta;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    const dim = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const sd = Math.min(+selectedKey.slice(8), dim);
+    selectedKey = makeKey(viewYear, viewMonth, sd);
+    daysGrid.className = 'grid ' + (delta > 0 ? 'slide-left' : 'slide-right');
+    setTimeout(() => {
+      render();
+      daysGrid.style.transition = 'none';
+      daysGrid.className = 'grid ' + (delta > 0 ? 'slide-right' : 'slide-left');
+      requestAnimationFrame(() => {
+        daysGrid.style.transition = '';
+        daysGrid.className = 'grid';
+      });
+    }, 160);
+  }
+  $('prevBtn').addEventListener('click', () => changeMonth(-1));
+  $('nextBtn').addEventListener('click', () => changeMonth(1));
+  $('todayBtn').addEventListener('click', () => {
+    viewYear = now.getFullYear(); viewMonth = now.getMonth(); selectedKey = todayKey;
+    render();
   });
 
-  themeSelect.addEventListener('change', (e) => {
-    applyTheme(e.target.value);
-    save(THEME_KEY, e.target.value);
+  let touchX = null, touchY = null;
+  const calArea = $('calArea');
+  calArea.addEventListener('touchstart', e => {
+    touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+  }, { passive: true });
+  calArea.addEventListener('touchend', e => {
+    if (touchX == null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    const dy = e.changedTouches[0].clientY - touchY;
+    touchX = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) changeMonth(dx < 0 ? 1 : -1);
   });
 
-  applyTheme(load(THEME_KEY, 'clean'));
-  render();
+  // ===== 시작 화면 / 탭 =====
+  function openApp(m) {
+    mode = m;
+    welcome.hidden = true;
+    app.hidden = false;
+    render();
+    window.scrollTo(0, 0);
+  }
+  $('goSchedule').addEventListener('click', () => openApp('schedule'));
+  $('goMoney').addEventListener('click', () => openApp('money'));
+  $('tabSchedule').addEventListener('click', () => { mode = 'schedule'; render(); });
+  $('tabMoney').addEventListener('click', () => { mode = 'money'; render(); });
+  $('homeBtn').addEventListener('click', () => { app.hidden = true; welcome.hidden = false; });
+  let lastWidthSmall = window.innerWidth <= 560;
+  window.addEventListener('resize', () => {
+    const small = window.innerWidth <= 560;
+    if (small !== lastWidthSmall && !app.hidden) { lastWidthSmall = small; render(); }
+  });
 
   // ===== 함께 쓰기 (Firebase 실시간 동기화) =====
-  const CAL_KEY = 'myCalendar.sharedId';
-  const syncStatus = document.getElementById('syncStatus');
-  const shareBtn = document.getElementById('shareBtn');
-  const copyLinkBtn = document.getElementById('copyLinkBtn');
-  const leaveBtn = document.getElementById('leaveBtn');
+  const syncStatus = $('syncStatus');
+  const shareBtn = $('shareBtn'), copyLinkBtn = $('copyLinkBtn'), leaveBtn = $('leaveBtn');
   let cloud = null;
 
   function newCalendarId() {
@@ -347,17 +664,12 @@
     crypto.getRandomValues(a);
     return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
   }
-  function shareLink(id) {
-    return location.origin + location.pathname + '#cal=' + id;
-  }
-  function setStatus(text) { syncStatus.textContent = text; }
+  const shareLink = id => location.origin + location.pathname + '#cal=' + id;
+  const setStatus = t => { syncStatus.textContent = t; };
   function showShared(on) {
-    shareBtn.hidden = on;
-    copyLinkBtn.hidden = !on;
-    leaveBtn.hidden = !on;
+    shareBtn.hidden = on; copyLinkBtn.hidden = !on; leaveBtn.hidden = !on;
   }
 
-  // 링크로 들어온 경우 (#cal=...) 그 캘린더를 기억
   const m = location.hash.match(/cal=([0-9a-f]{32})/);
   if (m) {
     save(CAL_KEY, m[1]);
@@ -365,45 +677,39 @@
   }
 
   async function connect(calId, uploadLocal) {
-    if (!firebaseConfig) {
-      setStatus('함께 쓰려면 먼저 Firebase 설정이 필요해요 (index.html 위쪽 firebaseConfig)');
-      return;
-    }
     setStatus('연결 중...');
     try {
       const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
       const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-      const app = initializeApp(firebaseConfig);
-      const db = fs.getFirestore(app);
+      const fbApp = initializeApp(firebaseConfig);
+      const db = fs.getFirestore(fbApp);
       const ref = fs.doc(db, 'calendars', calId);
 
-      if (uploadLocal && Object.keys(memos).length) {
-        await fs.setDoc(ref, { memos }, { merge: true });
+      if (uploadLocal && (Object.keys(memos).length || Object.keys(money).length)) {
+        await fs.setDoc(ref, { memos, money }, { merge: true });
       }
 
       cloud = {
-        saveOne(key, val) {
-          const path = new fs.FieldPath('memos', key);
+        saveField(field, key, val) {
           const p = val
-            ? fs.setDoc(ref, { memos: { [key]: val } }, { merge: true })
-            : fs.updateDoc(ref, path, fs.deleteField());
+            ? fs.setDoc(ref, { [field]: { [key]: val } }, { merge: true })
+            : fs.updateDoc(ref, new fs.FieldPath(field, key), fs.deleteField());
           p.catch(err => setStatus('저장 실패: ' + err.message));
         },
         stop: null
       };
 
       cloud.stop = fs.onSnapshot(ref, snap => {
-        const remote = (snap.exists() && snap.data().memos) || {};
-        Object.keys(memos).forEach(k => delete memos[k]);
-        Object.assign(memos, remote);
-        save(STORE_KEY, memos);
-        const typing = document.activeElement === memoInput;
-        if (typing) {
-          const cur = memoInput.value;
+        const data = snap.exists() ? snap.data() : {};
+        memos = normMemos(data.memos);
+        money = normMoney(data.money);
+        save(MEMO_KEY, memos);
+        save(MONEY_KEY, money);
+        if (!app.hidden) {
+          // 입력 중인 내용은 지우지 않음
+          const keep = [memoInput.value, amountInput.value, noteInput.value];
           render();
-          memoInput.value = cur;
-        } else {
-          render();
+          [memoInput.value, amountInput.value, noteInput.value] = keep;
         }
         setStatus('함께 쓰는 중 · 실시간 동기화됨');
       }, err => setStatus('연결 오류: ' + err.message));
@@ -415,12 +721,10 @@
   }
 
   shareBtn.addEventListener('click', () => {
-    if (!firebaseConfig) { connect('', false); return; }
     const id = newCalendarId();
     save(CAL_KEY, id);
     connect(id, true);
   });
-
   copyLinkBtn.addEventListener('click', async () => {
     const link = shareLink(load(CAL_KEY, ''));
     try {
@@ -430,9 +734,8 @@
       prompt('이 링크를 복사해서 보내 주세요:', link);
     }
   });
-
   leaveBtn.addEventListener('click', () => {
-    if (!confirm('이 기기에서 공유를 끊을까요? (다른 사람의 캘린더는 그대로 남아요)')) return;
+    if (!confirm('이 기기에서 공유를 끊을까요? (공유 캘린더 내용은 그대로 남아요)')) return;
     if (cloud && cloud.stop) cloud.stop();
     cloud = null;
     try { localStorage.removeItem(CAL_KEY); } catch (e) {}
