@@ -104,6 +104,19 @@
   }
   .memo-box input { flex: 1; min-width: 200px; cursor: text; }
   .theme-label { font-size: 0.85rem; color: var(--muted); }
+  .sync-bar {
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    font-size: 0.85rem;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .sync-bar .status { flex: 1; min-width: 180px; }
+  .sync-bar button { padding: 5px 10px; font-size: 0.85rem; }
   @media (max-width: 520px) {
     body { padding: 8px; }
     .wrap { padding: 12px; }
@@ -136,9 +149,37 @@
     <input id="memoInput" type="text" placeholder="이 날짜에 남길 일정이나 메모를 입력하세요..." />
     <button class="primary" id="saveMemoBtn">저장</button>
   </div>
+  <div class="sync-bar">
+    <span class="status" id="syncStatus">이 기기에만 저장 중</span>
+    <button id="shareBtn">함께 쓰기 시작</button>
+    <button id="copyLinkBtn" hidden>공유 링크 복사</button>
+    <button id="leaveBtn" hidden>공유 끊기</button>
+  </div>
 </div>
 
-<script>
+<script type="module">
+  // ===== Firebase 설정: Firebase 콘솔에서 받은 값을 여기에 붙여 넣으세요 =====
+  const firebaseConfig = {
+    apiKey: "AIzaSyCUpzxbmClfyuEnRdF0cDvjuZ2O6BWUhxo",
+    authDomain: "my-calendar-3e9d8.firebaseapp.com",
+    projectId: "my-calendar-3e9d8",
+    storageBucket: "my-calendar-3e9d8.firebasestorage.app",
+    messagingSenderId: "810926638720",
+    appId: "1:810926638720:web:97b3ec4c458b87e2b90865",
+    measurementId: "G-M7L7MB3BGK"
+  };
+  /* 예시:
+  const firebaseConfig = {
+    apiKey: "...",
+    authDomain: "....firebaseapp.com",
+    projectId: "...",
+    storageBucket: "...",
+    messagingSenderId: "...",
+    appId: "..."
+  };
+  */
+  // ======================================================================
+
   const themes = {
     clean: { accent: '#2563eb', soft: '#eff6ff', bg: '#f7f6f2' },
     warm: { accent: '#c2410c', soft: '#fff7ed', bg: '#faf6f3' },
@@ -278,6 +319,7 @@
     else delete memos[selectedKey];
     save(STORE_KEY, memos);
     render();
+    if (cloud) cloud.saveOne(selectedKey, val);
   }
   document.getElementById('saveMemoBtn').addEventListener('click', saveMemo);
   memoInput.addEventListener('keydown', (e) => {
@@ -291,6 +333,115 @@
 
   applyTheme(load(THEME_KEY, 'clean'));
   render();
+
+  // ===== 함께 쓰기 (Firebase 실시간 동기화) =====
+  const CAL_KEY = 'myCalendar.sharedId';
+  const syncStatus = document.getElementById('syncStatus');
+  const shareBtn = document.getElementById('shareBtn');
+  const copyLinkBtn = document.getElementById('copyLinkBtn');
+  const leaveBtn = document.getElementById('leaveBtn');
+  let cloud = null;
+
+  function newCalendarId() {
+    const a = new Uint8Array(16);
+    crypto.getRandomValues(a);
+    return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function shareLink(id) {
+    return location.origin + location.pathname + '#cal=' + id;
+  }
+  function setStatus(text) { syncStatus.textContent = text; }
+  function showShared(on) {
+    shareBtn.hidden = on;
+    copyLinkBtn.hidden = !on;
+    leaveBtn.hidden = !on;
+  }
+
+  // 링크로 들어온 경우 (#cal=...) 그 캘린더를 기억
+  const m = location.hash.match(/cal=([0-9a-f]{32})/);
+  if (m) {
+    save(CAL_KEY, m[1]);
+    history.replaceState(null, '', location.pathname);
+  }
+
+  async function connect(calId, uploadLocal) {
+    if (!firebaseConfig) {
+      setStatus('함께 쓰려면 먼저 Firebase 설정이 필요해요 (index.html 위쪽 firebaseConfig)');
+      return;
+    }
+    setStatus('연결 중...');
+    try {
+      const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+      const fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+      const app = initializeApp(firebaseConfig);
+      const db = fs.getFirestore(app);
+      const ref = fs.doc(db, 'calendars', calId);
+
+      if (uploadLocal && Object.keys(memos).length) {
+        await fs.setDoc(ref, { memos }, { merge: true });
+      }
+
+      cloud = {
+        saveOne(key, val) {
+          const path = new fs.FieldPath('memos', key);
+          const p = val
+            ? fs.setDoc(ref, { memos: { [key]: val } }, { merge: true })
+            : fs.updateDoc(ref, path, fs.deleteField());
+          p.catch(err => setStatus('저장 실패: ' + err.message));
+        },
+        stop: null
+      };
+
+      cloud.stop = fs.onSnapshot(ref, snap => {
+        const remote = (snap.exists() && snap.data().memos) || {};
+        Object.keys(memos).forEach(k => delete memos[k]);
+        Object.assign(memos, remote);
+        save(STORE_KEY, memos);
+        const typing = document.activeElement === memoInput;
+        if (typing) {
+          const cur = memoInput.value;
+          render();
+          memoInput.value = cur;
+        } else {
+          render();
+        }
+        setStatus('함께 쓰는 중 · 실시간 동기화됨');
+      }, err => setStatus('연결 오류: ' + err.message));
+
+      showShared(true);
+    } catch (err) {
+      setStatus('연결 실패: ' + err.message);
+    }
+  }
+
+  shareBtn.addEventListener('click', () => {
+    if (!firebaseConfig) { connect('', false); return; }
+    const id = newCalendarId();
+    save(CAL_KEY, id);
+    connect(id, true);
+  });
+
+  copyLinkBtn.addEventListener('click', async () => {
+    const link = shareLink(load(CAL_KEY, ''));
+    try {
+      await navigator.clipboard.writeText(link);
+      setStatus('링크를 복사했어요. 다른 기기나 남편분께 보내 주세요.');
+    } catch (e) {
+      prompt('이 링크를 복사해서 보내 주세요:', link);
+    }
+  });
+
+  leaveBtn.addEventListener('click', () => {
+    if (!confirm('이 기기에서 공유를 끊을까요? (다른 사람의 캘린더는 그대로 남아요)')) return;
+    if (cloud && cloud.stop) cloud.stop();
+    cloud = null;
+    try { localStorage.removeItem(CAL_KEY); } catch (e) {}
+    showShared(false);
+    setStatus('이 기기에만 저장 중');
+  });
+
+  const savedCal = load(CAL_KEY, null);
+  if (savedCal) connect(savedCal, false);
 </script>
 </body>
 </html>
