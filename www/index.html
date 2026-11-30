@@ -1,20 +1,296 @@
-{
-  "name": "나만의 캘린더 & 가계부",
-  "short_name": "내 캘린더",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#f7f6f2",
-  "theme_color": "#2563eb",
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>나만의 캘린더</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#2563eb" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --text: #1f2328;
+    --muted: #6e7781;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --border: #e5e7eb;
+    --sun: #dc2626;
+    --sat: #2563eb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+    line-height: 1.45;
+  }
+  .wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .month-title { font-size: 1.35rem; font-weight: 700; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button, select, input {
+    font: inherit;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  button:hover { background: #f3f4f6; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.primary:hover { opacity: 0.92; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .dow { text-align: center; font-size: 0.8rem; font-weight: 600; color: var(--muted); padding: 6px 0; }
+  .dow.sun { color: var(--sun); }
+  .dow.sat { color: var(--sat); }
+  .day {
+    min-height: 86px;
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .day:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .day.muted { background: #fafafa; color: #b1b8c0; }
+  .day.today { border: 2px solid var(--accent); }
+  .day.selected { background: var(--accent-soft); border-color: var(--accent); }
+  .num { font-size: 0.85rem; font-weight: 600; }
+  .day.sun .num { color: var(--sun); }
+  .day.sat .num { color: var(--sat); }
+  .memo-dot {
+    font-size: 0.75rem;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 3px 6px;
+    border-radius: 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .memo-box {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .memo-box input { flex: 1; min-width: 200px; cursor: text; }
+  .theme-label { font-size: 0.85rem; color: var(--muted); }
+  @media (max-width: 520px) {
+    body { padding: 8px; }
+    .wrap { padding: 12px; }
+    .grid { gap: 3px; }
+    .day { min-height: 60px; padding: 4px; }
+    .memo-dot { font-size: 0.65rem; padding: 2px 3px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="month-title" id="monthTitle"></div>
+    <div class="controls">
+      <span class="theme-label">테마:</span>
+      <select id="themeSelect" aria-label="테마 선택">
+        <option value="clean">클린 블루</option>
+        <option value="warm">웜 테라코타</option>
+        <option value="forest">포레스트 그린</option>
+      </select>
+      <button id="prevBtn">이전 달</button>
+      <button id="todayBtn">오늘</button>
+      <button id="nextBtn">다음 달</button>
+    </div>
+  </div>
+  <div class="grid" id="dowRow"></div>
+  <div class="grid" id="daysGrid"></div>
+  <div class="memo-box">
+    <strong id="selectedDateLabel"></strong>
+    <input id="memoInput" type="text" placeholder="이 날짜에 남길 일정이나 메모를 입력하세요..." />
+    <button class="primary" id="saveMemoBtn">저장</button>
+  </div>
+</div>
+
+<script>
+  const themes = {
+    clean: { accent: '#2563eb', soft: '#eff6ff', bg: '#f7f6f2' },
+    warm: { accent: '#c2410c', soft: '#fff7ed', bg: '#faf6f3' },
+    forest: { accent: '#15803d', soft: '#f0fdf4', bg: '#f4f7f5' }
+  };
+
+  // 브라우저에 저장 (새로고침해도 유지)
+  const STORE_KEY = 'myCalendar.memos';
+  const THEME_KEY = 'myCalendar.theme';
+  function load(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+    catch (e) { return fallback; }
+  }
+  function save(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function makeKey(y, m0, d) { return `${y}-${pad(m0 + 1)}-${pad(d)}`; }
+
+  const now = new Date();
+  const todayKey = makeKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+  let viewYear = now.getFullYear();
+  let viewMonth = now.getMonth(); // 0-indexed
+  let selectedKey = todayKey;
+  const memos = load(STORE_KEY, {});
+
+  const dows = ['일', '월', '화', '수', '목', '금', '토'];
+  const dowRow = document.getElementById('dowRow');
+  const daysGrid = document.getElementById('daysGrid');
+  const monthTitle = document.getElementById('monthTitle');
+  const selectedDateLabel = document.getElementById('selectedDateLabel');
+  const memoInput = document.getElementById('memoInput');
+  const themeSelect = document.getElementById('themeSelect');
+
+  dows.forEach((d, idx) => {
+    const el = document.createElement('div');
+    el.className = 'dow' + (idx === 0 ? ' sun' : idx === 6 ? ' sat' : '');
+    el.textContent = d;
+    dowRow.appendChild(el);
+  });
+
+  function render() {
+    monthTitle.textContent = `${viewYear}년 ${viewMonth + 1}월`;
+    daysGrid.innerHTML = '';
+
+    const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+    const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+    for (let i = 0; i < totalCells; i++) {
+      const cell = document.createElement('div');
+      let y = viewYear, m0 = viewMonth, dayNum, isMuted = false;
+
+      if (i < firstDay) {
+        dayNum = prevMonthDays - firstDay + i + 1;
+        m0 = viewMonth - 1;
+        if (m0 < 0) { m0 = 11; y--; }
+        isMuted = true;
+      } else if (i >= firstDay + daysInMonth) {
+        dayNum = i - (firstDay + daysInMonth) + 1;
+        m0 = viewMonth + 1;
+        if (m0 > 11) { m0 = 0; y++; }
+        isMuted = true;
+      } else {
+        dayNum = i - firstDay + 1;
+      }
+
+      const key = makeKey(y, m0, dayNum);
+      const col = i % 7;
+      cell.className = 'day' +
+        (isMuted ? ' muted' : '') +
+        (col === 0 ? ' sun' : col === 6 ? ' sat' : '') +
+        (key === todayKey ? ' today' : '') +
+        (key === selectedKey ? ' selected' : '');
+
+      const numEl = document.createElement('div');
+      numEl.className = 'num';
+      numEl.textContent = dayNum;
+      cell.appendChild(numEl);
+
+      if (memos[key]) {
+        const memoEl = document.createElement('div');
+        memoEl.className = 'memo-dot';
+        memoEl.textContent = memos[key];
+        cell.appendChild(memoEl);
+      }
+
+      cell.addEventListener('click', () => {
+        selectedKey = key;
+        if (isMuted) { viewYear = y; viewMonth = m0; }
+        render();
+      });
+
+      daysGrid.appendChild(cell);
     }
-  ]
-}
+    syncMemoBox();
+  }
+
+  function syncMemoBox() {
+    selectedDateLabel.textContent = `${selectedKey} 메모:`;
+    memoInput.value = memos[selectedKey] || '';
+  }
+
+  function applyTheme(name) {
+    const t = themes[name] || themes.clean;
+    document.documentElement.style.setProperty('--accent', t.accent);
+    document.documentElement.style.setProperty('--accent-soft', t.soft);
+    document.documentElement.style.setProperty('--bg', t.bg);
+    themeSelect.value = themes[name] ? name : 'clean';
+  }
+
+  document.getElementById('prevBtn').addEventListener('click', () => {
+    viewMonth--;
+    if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+    render();
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    viewMonth++;
+    if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+    render();
+  });
+
+  document.getElementById('todayBtn').addEventListener('click', () => {
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    selectedKey = todayKey;
+    render();
+  });
+
+  function saveMemo() {
+    const val = memoInput.value.trim();
+    if (val) memos[selectedKey] = val;
+    else delete memos[selectedKey];
+    save(STORE_KEY, memos);
+    render();
+  }
+  document.getElementById('saveMemoBtn').addEventListener('click', saveMemo);
+  memoInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) saveMemo();
+  });
+
+  themeSelect.addEventListener('change', (e) => {
+    applyTheme(e.target.value);
+    save(THEME_KEY, e.target.value);
+  });
+
+  applyTheme(load(THEME_KEY, 'clean'));
+  render();
+</script>
+</body>
+</html>
