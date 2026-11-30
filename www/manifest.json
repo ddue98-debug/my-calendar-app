@@ -1,7 +1,6 @@
 {
   "name": "토끼굴 캘린더",
   "short_name": "토끼굴",
-  "start_url": "./",
   "display": "standalone",
   "background_color": "#fbf6f0",
   "theme_color": "#f3a6b8",

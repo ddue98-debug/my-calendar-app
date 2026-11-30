@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 32자리 공유 코드를 아는 사람만 해당 캘린더를 읽고 쓸 수 있음
+    match /calendars/{calId} {
+      allow read, write: if calId.matches('^[0-9a-f]{32}$');
+    }
+  }
+}

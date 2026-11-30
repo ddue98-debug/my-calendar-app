@@ -136,7 +136,29 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .chip.memo { background: var(--accent-soft); color: #b8546b; }
+  .chip.memo { background: #eeeae6; color: #6e6560; }
+  .chip.su { background: #fde0e8; color: #b8546b; }
+  .chip.mu { background: #dde9fb; color: #2f62b5; }
+  .chip.both { background: #dcf3e4; color: #2a7d4f; }
+  .chip.bar { border-radius: 0; margin: 0 -6px; padding-left: 6px; }
+  .chip.bar.start { border-radius: 4px 0 0 4px; margin-left: 0; padding-left: 4px; }
+  .chip.bar.end { border-radius: 0 4px 4px 0; margin-right: 0; }
+  .chip.bar.start.end { border-radius: 4px; }
+  .chip.bar.cont { color: transparent; }
+  .who-seg button { padding: 7px 12px; }
+  .who-seg button.on.su { background: #e8849c; color: #fff; }
+  .who-seg button.on.mu { background: #4f86d9; color: #fff; }
+  .who-seg button.on.both { background: #3fa26a; color: #fff; }
+  .range-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.9rem; flex-wrap: wrap; }
+  .range-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+  .range-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
+  .range-row input[type=date] { padding: 5px 8px; }
+  .list li .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: #bbb; }
+  .list li .dot.su { background: #e8849c; }
+  .list li .dot.mu { background: #4f86d9; }
+  .list li .dot.both { background: #3fa26a; }
+  .list li .who { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+  .list li .period { display: block; font-size: 0.75rem; color: var(--muted); }
   .chip.inc { color: var(--income); font-weight: 700; padding: 0 2px; }
   .chip.exp { color: var(--expense); font-weight: 700; padding: 0 2px; }
   .chip.more { color: var(--muted); padding: 0 2px; }
@@ -165,6 +187,9 @@
   .sync-bar button { padding: 5px 10px; font-size: 0.8rem; }
 
   @media (max-width: 560px) {
+    .chip.bar { margin: 0 -3px; padding-left: 3px; }
+    .chip.bar.start { margin-left: 0; padding-left: 2px; }
+    .chip.bar.end { margin-right: 0; }
     #app { padding: 8px 6px 24px; }
     .card { padding: 8px; border-radius: 14px; }
     .grid { gap: 2px; }
@@ -240,9 +265,20 @@
   <!-- 일정 입력 -->
   <div class="card panel" id="schedulePanel">
     <div class="panel-title"><span id="schedDate"></span><span class="hol-tag" id="schedHol"></span></div>
+    <div class="row" style="margin-bottom:8px">
+      <div class="seg who-seg" id="whoSeg">
+        <button data-who="su" class="su">냥수</button>
+        <button data-who="mu" class="mu">냥무</button>
+        <button data-who="both" class="both">공동</button>
+      </div>
+    </div>
     <div class="row">
       <input id="memoInput" type="text" placeholder="일정이나 메모를 입력하세요" />
       <button class="primary" id="addMemoBtn">추가</button>
+    </div>
+    <div class="range-row">
+      <label><input type="checkbox" id="rangeChk" /> 여러 날 일정</label>
+      <span id="rangeFields" hidden><span id="rangeStart"></span> ~ <input type="date" id="rangeEnd" /></span>
     </div>
     <ul class="list" id="memoList"></ul>
   </div>
@@ -268,6 +304,7 @@
   <div class="sync-bar">
     <span class="status" id="syncStatus">이 기기에만 저장 중</span>
     <button id="shareBtn">함께 쓰기 시작</button>
+    <button id="joinBtn">공유 링크로 연결</button>
     <button id="copyLinkBtn" hidden>공유 링크 복사</button>
     <button id="leaveBtn" hidden>공유 끊기</button>
   </div>
@@ -297,11 +334,15 @@
   function save(key, value) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
   }
-  // 예전 형식(날짜당 메모 1개 문자열)을 목록 형식으로 변환
+  // 일정 형식: 시작 날짜 → [{ id, text, who: 'su'|'mu'|'both'|'none', end? }]
+  // 예전 형식(문자열)도 읽을 수 있게 변환
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   function normMemos(obj) {
     const out = {};
     for (const [k, v] of Object.entries(obj || {})) {
-      const arr = Array.isArray(v) ? v : (v ? [String(v)] : []);
+      const arr = (Array.isArray(v) ? v : (v ? [v] : [])).map((x, i) =>
+        typeof x === 'string' ? { id: k + '-' + i, text: x, who: 'none' } : x
+      ).filter(x => x && x.text);
       if (arr.length) out[k] = arr;
     }
     return out;
@@ -327,6 +368,34 @@
   let selectedKey = todayKey;
   let mode = 'schedule';
   let moneyType = 'exp';
+  const WHO_KEY = 'myCalendar.who';
+  const WHO_NAME = { su: '냥수', mu: '냥무', both: '공동', none: '' };
+  let who = load(WHO_KEY, 'su');
+
+  // 날짜별로 걸쳐 있는 일정 목록 만들기 (여러 날 일정 포함)
+  function addDays(key, n) {
+    const d = new Date(key + 'T00:00:00'); d.setDate(d.getDate() + n);
+    return makeKey(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  function buildDayIndex() {
+    const idx = {};
+    const starts = Object.keys(memos).sort();
+    for (const start of starts) {
+      for (const ev of memos[start]) {
+        const end = ev.end && ev.end > start ? ev.end : start;
+        let k = start, guard = 0;
+        while (k <= end && guard++ < 400) {
+          (idx[k] = idx[k] || []).push({ ev, start, end });
+          k = addDays(k, 1);
+        }
+      }
+    }
+    // 긴 일정이 위로 오게
+    for (const k in idx) idx[k].sort((a, b) => (b.end > b.start) - (a.end > a.start) || a.start.localeCompare(b.start));
+    return idx;
+  }
+  let dayIndex = {};
+  const shortDate = k => `${+k.slice(5, 7)}/${+k.slice(8)}`;
 
   // ===== 일본 공휴일 계산 =====
   const holidayCache = {};
@@ -423,6 +492,7 @@
   }
 
   function renderGrid() {
+    dayIndex = buildDayIndex();
     $('monthTitle').textContent = `${viewYear}년 ${viewMonth + 1}월`;
     daysGrid.innerHTML = '';
     const firstDay = new Date(viewYear, viewMonth, 1).getDay();
@@ -457,8 +527,17 @@
       if (hol) cell.appendChild(el('div', 'hol', hol));
 
       if (mode === 'schedule') {
-        const list = memos[key] || [];
-        list.slice(0, maxChips).forEach(t => cell.appendChild(el('div', 'chip memo', t)));
+        const list = dayIndex[key] || [];
+        list.slice(0, maxChips).forEach(({ ev, start, end }) => {
+          const w = ev.who && ev.who !== 'none' ? ev.who : 'memo';
+          if (end === start) { cell.appendChild(el('div', 'chip ' + w, ev.text)); return; }
+          const isStart = key === start, isEnd = key === end;
+          const showText = isStart || col === 0;
+          const chip = el('div', 'chip bar ' + w + (isStart ? ' start' : '') + (isEnd ? ' end' : '') + (showText ? '' : ' cont'), ev.text);
+          if (col === 0 && !isStart) chip.classList.add('start');
+          if (col === 6 && !isEnd) chip.classList.add('end');
+          cell.appendChild(chip);
+        });
         if (list.length > maxChips) cell.appendChild(el('div', 'chip more', `+${list.length - maxChips}`));
       } else {
         const t = dayTotals(key);
@@ -491,17 +570,24 @@
     $('schedDate').textContent = dateLabel(selectedKey) + ' 일정';
     $('schedHol').textContent = holidayOf(selectedKey);
     const ul = $('memoList'); ul.innerHTML = '';
-    const list = memos[selectedKey] || [];
+    const list = dayIndex[selectedKey] || [];
     if (!list.length) { ul.appendChild(el('li', 'empty', '아직 일정이 없어요')).style.cssText = 'background:none;border:none;padding:0'; }
-    list.forEach((t, idx) => {
+    list.forEach(({ ev, start, end }) => {
       const li = el('li');
-      li.appendChild(el('span', 'txt', t));
+      li.appendChild(el('span', 'dot ' + (ev.who || 'none')));
+      const txt = el('span', 'txt', ev.text);
+      if (end !== start) txt.appendChild(el('span', 'period', `${shortDate(start)} ~ ${shortDate(end)}`));
+      li.appendChild(txt);
+      if (WHO_NAME[ev.who]) li.appendChild(el('span', 'who', WHO_NAME[ev.who]));
       li.appendChild(delBtn(() => {
-        list.splice(idx, 1);
-        setMemos(selectedKey, list);
+        if (end !== start && !confirm(`"${ev.text}" (${shortDate(start)} ~ ${shortDate(end)}) 일정을 통째로 지울까요?`)) return;
+        setMemos(start, (memos[start] || []).filter(x => x !== ev));
       }));
       ul.appendChild(li);
     });
+    $('rangeStart').textContent = shortDate(selectedKey);
+    rangeEnd.min = selectedKey;
+    if (!rangeEnd.value || rangeEnd.value < selectedKey) rangeEnd.value = addDays(selectedKey, 1);
   }
 
   function renderMoneyPanel() {
@@ -561,13 +647,25 @@
     if (cloud) cloud.saveField('money', key, list.length ? list : null);
   }
 
+  const rangeChk = $('rangeChk'), rangeEnd = $('rangeEnd');
   function addMemo() {
     const val = memoInput.value.trim();
     if (!val) return;
-    setMemos(selectedKey, [...(memos[selectedKey] || []), val]);
+    const ev = { id: newId(), text: val, who };
+    if (rangeChk.checked && rangeEnd.value && rangeEnd.value > selectedKey) ev.end = rangeEnd.value;
+    setMemos(selectedKey, [...(memos[selectedKey] || []), ev]);
     memoInput.value = '';
+    rangeChk.checked = false;
+    $('rangeFields').hidden = true;
     memoInput.focus();
   }
+  rangeChk.addEventListener('change', () => { $('rangeFields').hidden = !rangeChk.checked; });
+  function setWho(w) {
+    who = w; save(WHO_KEY, w);
+    document.querySelectorAll('#whoSeg button').forEach(b => b.classList.toggle('on', b.dataset.who === w));
+  }
+  document.querySelectorAll('#whoSeg button').forEach(b => b.addEventListener('click', () => setWho(b.dataset.who)));
+  setWho(who);
   $('addMemoBtn').addEventListener('click', addMemo);
   memoInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addMemo(); });
 
@@ -664,17 +762,19 @@
     crypto.getRandomValues(a);
     return Array.from(a, b => b.toString(16).padStart(2, '0')).join('');
   }
-  const shareLink = id => location.origin + location.pathname + '#cal=' + id;
+  // 공유 코드는 주소 뒤 ?cal=... 에 계속 남겨 둠 → 홈 화면에 추가해도 연결 유지
+  const shareLink = id => location.origin + location.pathname + '?cal=' + id;
+  function putIdInUrl(id) {
+    try { history.replaceState(null, '', location.pathname + (id ? '?cal=' + id : '')); } catch (e) {}
+  }
+  const joinBtn = $('joinBtn');
   const setStatus = t => { syncStatus.textContent = t; };
   function showShared(on) {
-    shareBtn.hidden = on; copyLinkBtn.hidden = !on; leaveBtn.hidden = !on;
+    shareBtn.hidden = on; joinBtn.hidden = on; copyLinkBtn.hidden = !on; leaveBtn.hidden = !on;
   }
 
-  const m = location.hash.match(/cal=([0-9a-f]{32})/);
-  if (m) {
-    save(CAL_KEY, m[1]);
-    history.replaceState(null, '', location.pathname);
-  }
+  const m = (location.search + location.hash).match(/cal=([0-9a-f]{32})/);
+  if (m) save(CAL_KEY, m[1]);
 
   async function connect(calId, uploadLocal) {
     setStatus('연결 중...');
@@ -715,6 +815,7 @@
       }, err => setStatus('연결 오류: ' + err.message));
 
       showShared(true);
+      putIdInUrl(calId);
     } catch (err) {
       setStatus('연결 실패: ' + err.message);
     }
@@ -739,8 +840,18 @@
     if (cloud && cloud.stop) cloud.stop();
     cloud = null;
     try { localStorage.removeItem(CAL_KEY); } catch (e) {}
+    putIdInUrl('');
     showShared(false);
     setStatus('이 기기에만 저장 중');
+  });
+
+  joinBtn.addEventListener('click', () => {
+    const text = prompt('받은 공유 링크(또는 코드)를 붙여 넣어 주세요');
+    const mm = (text || '').match(/[0-9a-f]{32}/);
+    if (!mm) { if (text) alert('공유 링크를 찾지 못했어요. 링크 전체를 붙여 넣어 주세요.'); return; }
+    if (cloud && cloud.stop) cloud.stop();
+    save(CAL_KEY, mm[0]);
+    connect(mm[0], false);
   });
 
   const savedCal = load(CAL_KEY, null);
